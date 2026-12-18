@@ -8,6 +8,12 @@ function loadPractice() {
         saved.index >= 0 && saved.index < saved.items.length &&
         saved.items.every(item => item && Object.hasOwn(practiceBank, item.id))) {
       for (const entry of saved.items) {
+        // Older attempts included a fourth field for profit in the last problem.
+        if (saved.mode === 'final' && entry.id.endsWith('-20')) {
+          for (const values of [entry.answer, entry.draft]) {
+            if (values?.length === 4) values.splice(2, 1);
+          }
+        }
         if (entry.checked && entry.answer === null) delete entry.draft;
       }
       return saved;
@@ -144,7 +150,7 @@ function practiceSetLabel(set) {
 
 function practiceTable(table) {
   return `<div class="practice-table" tabindex="0" role="region" aria-label="${table.caption}"><table>
-    <caption>${table.caption}</caption><thead><tr>${table.headers.map(value => `<th scope="col">${value}</th>`).join('')}</tr></thead>
+    <caption class="${table.hideCaption ? 'sr' : ''}">${table.caption}</caption><thead><tr>${table.headers.map(value => `<th scope="col">${value}</th>`).join('')}</tr></thead>
     <tbody>${table.rows.map(row => `<tr><th scope="row">${practiceAnswerText(row[0])}</th>${row.slice(1).map(value => `<td>${practiceAnswerText(value)}</td>`).join('')}</tr>`).join('')}</tbody>
   </table></div>`;
 }
@@ -198,6 +204,7 @@ function practiceExplanation(item, entry) {
     ${formulasMarkup.length ? `<div class="practice-formulas"><h3>Исходные формулы</h3><div class="formula-group">${formulasMarkup.join('')}</div></div>` : ''}
     ${answers}
     ${item.steps ? `<ol class="practice-steps">${item.steps.map(step => `<li>${step}</li>`).join('')}</ol>` : `<p>${item.explanation}</p>`}
+    ${item.diagram ? finalSolutionDiagram() : ''}
     ${item.solutionChart ? practiceChart(item.solutionChart) : ''}
     ${item.reference ? practiceReference(item.reference) : ''}`;
 }
@@ -272,8 +279,8 @@ function practiceExerciseMarkup(attempt) {
     <div class="practice-exercise">
       <div class="eyebrow ink">${item.set ? `${practiceSetLabel(item.set)} · № ${item.no}` :
         `${item.choices ? 'ТЕСТ' : 'ЗАДАЧА'}${['mock', 'final'].includes(attempt.mode) ? ` · ${item.points} ${item.points === 1 ? 'БАЛЛ' : item.points === 5 ? 'БАЛЛОВ' : 'БАЛЛА'}` : ''}`}</div>
-      <h2 tabindex="-1" data-practice-heading id="practice-question">${item.title ?? item.prompt}</h2>
-      ${item.title ? `<p>${item.prompt}</p>` : ''}
+      <h2 tabindex="-1" data-practice-heading id="practice-question">${attempt.mode === 'final' && !item.title ? (attempt.index + 1) + '. ' : ''}${item.title ?? item.prompt}</h2>
+      ${item.title ? `<p class="${attempt.mode === 'final' ? 'final-stem' : ''}">${item.prompt}</p>` : ''}
       ${item.table ? practiceTable(item.table) : ''}
       ${item.diagram ? finalExamDiagram() : item.promptChart ? practiceChart(item.promptChart) : ''}
       ${showFeedback ? `
@@ -288,7 +295,7 @@ function practiceExerciseMarkup(attempt) {
             `<label><input name="choice" value="${index}" type="radio"${draft !== null && Number(draft) === index ? ' checked' : ''}><span>${choiceText(item, index)}</span></label>`).join('')}</fieldset>` :
             `${item.solutionChart ? '<p class="note">Построй график на бумаге и сравни его с графиком в разборе.</p>' : ''}
               <div class="practice-fields">${item.fields.map(([label, , choices], index) => `<label>${label}${choices ?
-                `<select name="value-${index}" aria-label="${label}"><option value="">Выбрать</option>${choices.map(choice => `<option${draft?.[index] === choice ? ' selected' : ''}>${choice}</option>`).join('')}</select>` :
+                `<select name="value-${index}" aria-label="${label}"><option value="">Выбрать</option>${choices.map((choice, i) => `<option value="${escapeHTML(choice)}"${draft?.[index] === choice ? ' selected' : ''}>${attempt.mode === 'final' && item.options && index === 0 ? finalExamData.letters[i] + ') ' + item.options[i] : choice}</option>`).join('')}</select>` :
                 `<input type="text" name="value-${index}" value="${escapeHTML(draft?.[index] ?? '')}" maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="practice-number-help">`}</label>`).join('')}</div>
               <p class="note" id="practice-number-help"${item.fields.every(field => field[2]) ? ' hidden' : ''}>Запятая, точка и дробь через «/» подходят.${item.set || item.roundToHundredths ? ' При необходимости округли до сотых.' : ''}</p>`}
           <p class="practice-error" role="alert"></p>
@@ -322,8 +329,8 @@ function practiceResultsMarkup(attempt) {
       const item = practiceBank[entry.id];
       const correct = practiceCorrect(item, entry);
       const status = entry.answer === null ? (entry.checked ? 'Пропущено' : 'Без ответа') : correct ? 'Верно' : 'Есть ошибка';
-      return `<details><summary><span>${item.set ? `${practiceSetLabel(item.set)} · № ${item.no}. ${item.title}` : `${index + 1}. ${item.prompt}`}</span><small>${status}${showPoints ? ` · ${correct ? item.points : 0}/${item.points}` : ''}</small></summary>
-        <div class="practice-review-body">${item.title ? `<p>${item.prompt}</p>` : ''}${item.table ? practiceTable(item.table) : ''}${item.diagram ? finalExamDiagram() : item.promptChart ? practiceChart(item.promptChart) : ''}${practiceExplanation(item, entry)}</div>
+      return `<details><summary><span>${item.set ? `${practiceSetLabel(item.set)} · № ${item.no}. ${item.title}` : `${attempt.mode === 'final' && item.title ? item.title : (index + 1) + '. ' + item.prompt}`}</span><small>${status}${showPoints ? ` · ${correct ? item.points : 0}/${item.points}` : ''}</small></summary>
+        <div class="practice-review-body">${item.title ? `<p class="${attempt.mode === 'final' ? 'final-stem' : ''}">${item.prompt}</p>` : ''}${item.table ? practiceTable(item.table) : ''}${item.diagram ? finalExamDiagram() : item.promptChart ? practiceChart(item.promptChart) : ''}${practiceExplanation(item, entry)}</div>
       </details>`;
     }).join('')}</div>
     <div class="practice-actions">
@@ -342,7 +349,7 @@ function practicePage() {
       <a class="button primary" href="#final-exam">Варианты 1–2 с решениями ${icon('arrow')}</a>
       <a class="button outline" href="#final-test">Тест без повторов ${icon('arrow')}</a>
       <a class="button outline" href="#final-formulas">Формулы к финальному тесту ${icon('formula')}</a>
-      <a class="button outline" href="microeconomic-final-solutions.pdf">PDF для печати</a>
+      <a class="button outline" href="microeconomic-final-solutions.pdf?v=2">PDF для печати</a>
     </nav>
     <h2>Первая контрольная</h2>
     <nav class="practice-archive" aria-label="Первая контрольная">

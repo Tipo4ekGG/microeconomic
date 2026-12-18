@@ -1,11 +1,11 @@
 const finalLinks = `
   <a class="button outline" href="#final-test">Тест без повторов ${icon('arrow')}</a>
   <a class="button outline" href="#final-formulas">Формулы ${icon('formula')}</a>
-  <a class="button outline" href="microeconomic-final-solutions.pdf">PDF для печати</a>`;
+  <a class="button outline" href="microeconomic-final-solutions.pdf?v=2">PDF для печати</a>`;
 const finalParent = { title: 'Финальный тест', href: '#final-exam' };
 
 function finalQuestion(item, prefix, index) {
-  const options = item.choices ?? (item.solutionChart ? item.fields[0][2] : null);
+  const options = item.choices ?? item.options;
   const number = index ?? item.number;
   const id = prefix + '-' + number;
   const answer = item.choices ? choiceText(item, item.correct) :
@@ -17,15 +17,15 @@ function finalQuestion(item, prefix, index) {
   const body = `
     ${formulasMarkup.length ? `<h4>Исходные формулы</h4><div class="formula-group">${formulasMarkup.join('')}</div>` : ''}
     ${item.steps ? `<ol class="practice-steps">${item.steps.map(step => `<li>${step}</li>`).join('')}</ol>` : ''}
+    ${item.diagram ? finalSolutionDiagram() : ''}
     ${item.solutionChart ? practiceChart(item.solutionChart) : ''}
     <p class="exam-rule">${answer}</p>
     ${item.explanation ? `<p>${item.explanation}</p>` : ''}`;
   const topic = topicById[item.reference];
   return `<article class="exam-question solved-exam-question" id="${id}">
-    <h3 class="exam-prompt">${item.title ? '' : `<span>№ ${number}.</span> `}${item.prompt}</h3>
+    <h3 class="exam-prompt final-stem">${item.title ? '' : `<span>${number}.</span> `}${item.prompt}</h3>
     ${item.table ? practiceTable(item.table) : ''}
     ${item.diagram ? finalExamDiagram() : ''}
-    ${item.solutionChart ? '<p>Варианты ответа для цены</p>' : ''}
     ${options ? `<ol class="exam-choices" role="list">${options.map((option, i) => `<li><span>${finalExamData.letters[i]})</span><span>${option}</span></li>`).join('')}</ol>` : ''}
     ${examSolution(id + '-solution', item.choices ? 'Ответ и пояснение' : 'Решение', body)}
     ${topic ? `<div class="concept-links"><span>Учебник</span><a id="${id}-theory" href="#topic/${topic.id}">${escapeHTML(topic.title)} · § ${topic.section}, с. ${topic.page}</a></div>` : ''}
@@ -59,8 +59,8 @@ function finalExamPage(variant) {
   const sections = [
     ['tests', 'Тест · по 1 баллу', 'Тест 1–16', 0, 16],
     ['exercises', 'Расчёты · по 2 балла', 'Задания 17–18', 16, 18],
-    ['graph', 'Анализ графика · 5 баллов', 'График', 18, 19],
-    ['problems', 'Задача о фирме · 5 баллов', 'Задача', 19, 20]
+    ['graph', variant.questions[18].title, 'График', 18, 19],
+    ['problems', variant.questions[19].title, 'Задача', 19, 20]
   ];
   return `${crumbs('Вариант ' + n, finalParent)}
     <section class="collection practice exam">
@@ -69,6 +69,13 @@ function finalExamPage(variant) {
         ${finalStart(n, 'Пройти вариант')}
         ${sections.map(([id, , label]) => `<a class="button outline" href="${base}/${id}">${label}</a>`).join('')}
       </nav>
+      <details class="exam-solution final-sheets" id="final-sheets-${n}">
+        <summary><span>Оригинал варианта</span>${icon('chevron')}</summary>
+        ${[1, 2, 3, 4].map(i => {
+          const page = (n - 1) * 4 + i;
+          return `<img loading="lazy" width="539" height="${i === 4 ? 666 : 761}" src="final-sheets/${page}.webp" alt="Вариант ${n}, страница ${page} оригинала">`;
+        }).join('')}
+      </details>
       ${sections.map(([id, heading, , start, end]) => `
         <section class="exam-section" aria-labelledby="exam-${id}">
           <h2 id="exam-${id}" tabindex="-1">${heading}</h2>

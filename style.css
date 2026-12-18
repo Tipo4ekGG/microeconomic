@@ -586,3 +586,8 @@ p { margin: 12px 0; }
 .exam #exam-graph { scroll-margin-top: calc(64px + env(safe-area-inset-top, 0px)); }
 .practice .exam-rule { max-width: 100%; overflow-wrap: anywhere; }
 .practice .practice-mode .exam-shortcuts { align-items: end; }
+
+.final-stem { white-space: pre-line; }
+.final-sheets img, .final-original-graph { display: block; max-width: 100%; height: auto; margin: 16px auto; }
+.final-sheets img { border: 1px solid var(--line); }
+.final-original-graph { width: min(100%, 400px); margin-inline: 0; }
