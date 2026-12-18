@@ -581,3 +581,8 @@ p { margin: 12px 0; }
 .formula-answer > summary { padding: 7px 0; justify-content: flex-start; }
 .formula-answer > p { margin: 5px 0; }
 @media print { .formula-example { display: none; } }
+
+.final-graph svg text { font-size: 12px; font-weight: 600; }
+.exam #exam-graph { scroll-margin-top: calc(64px + env(safe-area-inset-top, 0px)); }
+.practice .exam-rule { max-width: 100%; overflow-wrap: anywhere; }
+.practice .practice-mode .exam-shortcuts { align-items: end; }

@@ -33,6 +33,9 @@ const examAssetRequests = new Map();
 const readyExamRoutes = new Set();
 const openExamDetails = new Set();
 const examRoutes = {
+  'final-exam': { title: 'Финальный тест', variants: () => finalExamData.variants, page: variant => finalExamPage(variant) },
+  'final-test': { title: 'Финальный тест без повторов', assets: 'final-exam', page: () => finalTestPage() },
+  'final-formulas': { title: 'Формулы к финальному тесту', assets: 'final-exam', page: () => finalFormulaPage() },
   'exam-2023': { title: 'Разбор контрольных 2023 года', variants: () => exam2023Variants, page: variant => exam2023Page(variant) },
   'exam-variants': { title: 'Варианты 1–4 с решениями', variants: () => solvedExamVariants, page: variant => solvedExamPage(variant) },
   'exam-test': { title: 'Тест без повторов', assets: 'exam-variants', page: () => solvedExamTestPage() },
@@ -203,7 +206,7 @@ function home(showIntro) {
         ['book', '#contents', 'Разобраться в теме', `${sections.length} параграфов по учебнику`],
         ['formula', '#formulas', 'Найти формулу', 'Формулы с обозначениями'],
         ['graph', '#graphs', 'Посмотреть график', `${galleryEntries.length} схем с пояснениями`],
-        ['practice', '#practice', 'Подготовиться к контрольной', 'Пробный вариант и задания по темам']
+        ['practice', '#practice', 'Подготовиться к контрольной', 'Первая контрольная и финальный тест']
       ].map(([name, href, title, text]) => `<a class="shortcut" href="${href}"><span class="shortcut-icon">${icon(name)}</span><span><strong>${title}</strong><small>${text}</small></span>${icon('arrow')}</a>`).join('')}
     </div>
   </section>` : ''}
@@ -513,6 +516,15 @@ function render({ moveFocus = false, restore = null } = {}) {
     setupCharts();
     if (index) setupIndex(index);
     if (practice) setupPractice();
+    if (exam && !examLoading && examAssets === 'final-exam') {
+      main.querySelectorAll('[data-final-start]').forEach(button => {
+        button.addEventListener('click', () => {
+          startPractice('final', button.dataset.finalStart);
+          practiceShowMenu = false;
+          navigate('#practice');
+        });
+      });
+    }
     main.querySelector('#chapter-select')?.addEventListener('change', event => {
       const chapter = event.target.value;
       event.target.value = '';
@@ -536,7 +548,7 @@ function render({ moveFocus = false, restore = null } = {}) {
     else anchor = target === 'graph' && topicGraph ? 'graph-' + topicGraph : 'concept-' + topic.id;
   } else if (section) anchor = 'section-' + section.id;
   else if (examFormulaSection) anchor = 'exam-formulas-' + id;
-  else if (examVariant && ['tests', 'problems', 'exercises'].includes(target)) anchor = 'exam-' + target;
+  else if (examVariant && ['tests', 'problems', 'exercises', 'graph'].includes(target)) anchor = 'exam-' + target;
   else if (route === 'chapter' && Object.hasOwn(chapterTitles, id)) anchor = 'chapter-' + id;
 
   main.querySelectorAll('.chapter-picker').forEach(picker => { picker.open = false; });

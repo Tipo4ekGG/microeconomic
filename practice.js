@@ -1,4 +1,4 @@
-const practiceBank = Object.fromEntries([...practiceQuestions, ...practiceProblems, ...homeworkTasks].map(item => [item.id, item]));
+const practiceBank = Object.fromEntries([...practiceQuestions, ...practiceProblems, ...homeworkTasks, ...finalExamData.variants.flatMap(v => v.questions)].map(item => [item.id, item]));
 const practiceStorageKey = 'microeconomic.practice.v1';
 
 function loadPractice() {
@@ -61,12 +61,14 @@ function practiceRehearsal() {
 }
 
 function practiceReviewAtEnd(mode) {
-  return mode === 'mock' || mode === 'rehearsal';
+  return mode === 'mock' || mode === 'rehearsal' || mode === 'final';
 }
 
 function startPractice(mode, chapter) {
   let items;
-  if (mode === 'mock') items = practiceVariant();
+  if (mode === 'final') items = chapter === 'tests' ? practiceShuffle(finalExamData.tests) :
+    finalExamData.variants.find(v => String(v.number) === chapter).questions;
+  else if (mode === 'mock') items = practiceVariant();
   else if (mode === 'rehearsal') items = practiceRehearsal();
   else if (mode === 'homework') items = homeworkTasks.filter(item => chapter === 'all' || item.set === chapter);
   else if (mode === 'problems' && chapter === 'similar') items = practiceShuffle(practiceSimilarProblems);
@@ -79,7 +81,7 @@ function startPractice(mode, chapter) {
     mode, chapter, index: 0, finished: false,
     items: items.map(item => ({
       id: item.id,
-      order: item.choices ? practiceShuffle(item.choices.map((_, index) => index)) : null,
+      order: item.choices ? (mode === 'final' ? item.choices.map((_, i) => i) : practiceShuffle(item.choices.map((_, i) => i))) : null,
       answer: null
     }))
   };
@@ -98,7 +100,7 @@ function parsePracticeNumber(value) {
 
 function practiceCorrect(item, entry) {
   if (entry.answer === null) return false;
-  return item.choices ? entry.answer === 0 :
+  return item.choices ? entry.answer === (item.correct ?? 0) :
     item.fields.every((field, index) => practiceFieldCorrect(item, entry, field, index));
 }
 
@@ -179,11 +181,15 @@ function practiceReference(reference, linkId) {
   return `<a class="button outline"${linkId ? ` id="${linkId}"` : ''} href="#topic/${topic.id}">К теории · § ${topic.section}, с. ${topic.page}</a>`;
 }
 
+function choiceText(item, index) {
+  return (item.correct == null ? '' : finalExamData.letters[index] + ') ') + item.choices[index];
+}
+
 function practiceExplanation(item, entry) {
   const formulasMarkup = [...(item.keys ?? []).map(key => formula(key)),
     ...(item.formulas ?? []).map(value => `<div class="formula">${value}</div>`)];
-  const answers = item.choices ? `<p><strong>Правильный ответ</strong> · ${item.choices[0]}</p>
-    ${entry.answer !== null && !practiceCorrect(item, entry) ? `<p><strong>Твой ответ</strong> · ${item.choices[entry.answer]}</p>` : ''}` :
+  const answers = item.choices ? `<p><strong>Правильный ответ</strong> · ${choiceText(item, item.correct ?? 0)}</p>
+    ${entry.answer !== null && !practiceCorrect(item, entry) ? `<p><strong>Твой ответ</strong> · ${choiceText(item, entry.answer)}</p>` : ''}` :
     `<dl class="practice-answer-list">${item.fields.map(([label, expected], index) => {
       const wrong = entry.answer && !practiceFieldCorrect(item, entry, item.fields[index], index);
       return `<div><dt>${label}</dt><dd>${practiceAnswerText(expected)}${wrong ? `<small>Твой ответ · ${practiceAnswerText(entry.answer[index])}</small>` : ''}</dd></div>`;
@@ -193,14 +199,14 @@ function practiceExplanation(item, entry) {
     ${answers}
     ${item.steps ? `<ol class="practice-steps">${item.steps.map(step => `<li>${step}</li>`).join('')}</ol>` : `<p>${item.explanation}</p>`}
     ${item.solutionChart ? practiceChart(item.solutionChart) : ''}
-    ${practiceReference(item.reference)}`;
+    ${item.reference ? practiceReference(item.reference) : ''}`;
 }
 
 function practiceStartMarkup() {
   const chapterOptions = pool => Object.entries(practiceChapters).filter(([id]) =>
     pool.some(item => item.chapter === Number(id))).map(([id, title]) => `<option value="${id}">${title}</option>`).join('');
   return `
-    <p class="lead">Подготовка к контрольной по темам до издержек производства включительно.</p>
+    <p class="lead">Дополнительная практика к первой контрольной по темам до издержек производства включительно.</p>
     <div class="practice-modes">
       <article class="practice-mode">
         <h2>Тесты</h2>
@@ -251,7 +257,8 @@ function practiceExerciseMarkup(attempt) {
   const showFeedback = !reviewAtEnd && entry.checked && entry.answer !== null;
   const isLast = attempt.index === attempt.items.length - 1;
   const draft = entry.draft ?? entry.answer;
-  const heading = attempt.mode === 'rehearsal' ? 'Репетиция контрольной' :
+  const heading = attempt.mode === 'final' ? (attempt.chapter === 'tests' ? 'Финальный тест без повторов' : 'Финальный тест · Вариант ' + attempt.chapter) :
+    attempt.mode === 'rehearsal' ? 'Репетиция контрольной' :
     attempt.mode === 'mock' ? 'Пробный вариант' : attempt.mode === 'tests' ? 'Тесты' : 'Задачи';
   return `
     <div class="practice-progress"><span>${heading}</span><span>Задание ${attempt.index + 1} из ${attempt.items.length}</span></div>
@@ -264,11 +271,11 @@ function practiceExerciseMarkup(attempt) {
     </nav>
     <div class="practice-exercise">
       <div class="eyebrow ink">${item.set ? `${practiceSetLabel(item.set)} · № ${item.no}` :
-        `${item.choices ? 'ТЕСТ' : 'ЗАДАЧА'}${attempt.mode === 'mock' ? ` · ${item.points} ${item.points === 1 ? 'БАЛЛ' : 'БАЛЛА'}` : ''}`}</div>
+        `${item.choices ? 'ТЕСТ' : 'ЗАДАЧА'}${['mock', 'final'].includes(attempt.mode) ? ` · ${item.points} ${item.points === 1 ? 'БАЛЛ' : item.points === 5 ? 'БАЛЛОВ' : 'БАЛЛА'}` : ''}`}</div>
       <h2 tabindex="-1" data-practice-heading id="practice-question">${item.title ?? item.prompt}</h2>
       ${item.title ? `<p>${item.prompt}</p>` : ''}
       ${item.table ? practiceTable(item.table) : ''}
-      ${item.promptChart ? practiceChart(item.promptChart) : ''}
+      ${item.diagram ? finalExamDiagram() : item.promptChart ? practiceChart(item.promptChart) : ''}
       ${showFeedback ? `
         <div class="practice-explanation" data-correct="${practiceCorrect(item, entry)}">
           <h3>${practiceCorrect(item, entry) ? 'Верно' : 'Проверь ответы'}</h3>
@@ -278,12 +285,12 @@ function practiceExerciseMarkup(attempt) {
       ` : `
         <form data-practice-answer aria-labelledby="practice-question">
           ${item.choices ? `<fieldset class="practice-options"><legend class="sr">Выбери один ответ</legend>${entry.order.map(index =>
-            `<label><input name="choice" value="${index}" type="radio"${draft !== null && Number(draft) === index ? ' checked' : ''}><span>${item.choices[index]}</span></label>`).join('')}</fieldset>` :
+            `<label><input name="choice" value="${index}" type="radio"${draft !== null && Number(draft) === index ? ' checked' : ''}><span>${choiceText(item, index)}</span></label>`).join('')}</fieldset>` :
             `${item.solutionChart ? '<p class="note">Построй график на бумаге и сравни его с графиком в разборе.</p>' : ''}
               <div class="practice-fields">${item.fields.map(([label, , choices], index) => `<label>${label}${choices ?
                 `<select name="value-${index}" aria-label="${label}"><option value="">Выбрать</option>${choices.map(choice => `<option${draft?.[index] === choice ? ' selected' : ''}>${choice}</option>`).join('')}</select>` :
                 `<input type="text" name="value-${index}" value="${escapeHTML(draft?.[index] ?? '')}" maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="practice-number-help">`}</label>`).join('')}</div>
-              <p class="note" id="practice-number-help">Запятая, точка и дробь через «/» подходят.${item.set || item.roundToHundredths ? ' При необходимости округли до сотых.' : ''}</p>`}
+              <p class="note" id="practice-number-help"${item.fields.every(field => field[2]) ? ' hidden' : ''}>Запятая, точка и дробь через «/» подходят.${item.set || item.roundToHundredths ? ' При необходимости округли до сотых.' : ''}</p>`}
           <p class="practice-error" role="alert"></p>
           <div class="practice-actions">
             ${reviewAtEnd && isLast ? '' : `<button class="button primary" type="submit">${reviewAtEnd ? 'Сохранить и дальше' : 'Проверить ответ'}</button>`}
@@ -300,7 +307,7 @@ function practiceExerciseMarkup(attempt) {
 
 function practiceResultsMarkup(attempt) {
   const total = attempt.items.reduce((sum, entry) => sum + practiceBank[entry.id].points, 0);
-  const showPoints = attempt.mode === 'mock' || attempt.mode === 'topic';
+  const showPoints = attempt.mode === 'final' || attempt.mode === 'mock' || attempt.mode === 'topic';
   const rehearsalTests = attempt.mode === 'rehearsal' ? attempt.items.filter(entry => practiceBank[entry.id].choices) : [];
   const correctTests = rehearsalTests.filter(entry => practiceCorrect(practiceBank[entry.id], entry)).length;
   const score = attempt.items.reduce((sum, entry) => {
@@ -316,11 +323,11 @@ function practiceResultsMarkup(attempt) {
       const correct = practiceCorrect(item, entry);
       const status = entry.answer === null ? (entry.checked ? 'Пропущено' : 'Без ответа') : correct ? 'Верно' : 'Есть ошибка';
       return `<details><summary><span>${item.set ? `${practiceSetLabel(item.set)} · № ${item.no}. ${item.title}` : `${index + 1}. ${item.prompt}`}</span><small>${status}${showPoints ? ` · ${correct ? item.points : 0}/${item.points}` : ''}</small></summary>
-        <div class="practice-review-body">${item.title ? `<p>${item.prompt}</p>` : ''}${item.table ? practiceTable(item.table) : ''}${item.promptChart ? practiceChart(item.promptChart) : ''}${practiceExplanation(item, entry)}</div>
+        <div class="practice-review-body">${item.title ? `<p>${item.prompt}</p>` : ''}${item.table ? practiceTable(item.table) : ''}${item.diagram ? finalExamDiagram() : item.promptChart ? practiceChart(item.promptChart) : ''}${practiceExplanation(item, entry)}</div>
       </details>`;
     }).join('')}</div>
     <div class="practice-actions">
-      <button class="button primary" type="button" data-practice-retry>${practiceReviewAtEnd(attempt.mode) ? 'Новый вариант' : 'Повторить подборку'}</button>
+      <button class="button primary" type="button" data-practice-retry>${attempt.mode === 'final' ? 'Пройти ещё раз' : practiceReviewAtEnd(attempt.mode) ? 'Новый вариант' : 'Повторить подборку'}</button>
       <button class="button outline" type="button" data-practice-menu>К режимам</button>
     </div>`;
 }
@@ -329,21 +336,34 @@ let practiceShowMenu = false;
 
 function practicePage() {
   return `${crumbs('Тренажёр')}<section class="collection practice"><h1>Тренажёр</h1>
-    <nav class="practice-archive" aria-label="Материалы к контрольной">
+    <div data-practice-archive>
+    <h2>Финальный тест</h2>
+    <nav class="practice-archive" aria-label="Финальный тест">
+      <a class="button primary" href="#final-exam">Варианты 1–2 с решениями ${icon('arrow')}</a>
+      <a class="button outline" href="#final-test">Тест без повторов ${icon('arrow')}</a>
+      <a class="button outline" href="#final-formulas">Формулы к финальному тесту ${icon('formula')}</a>
+      <a class="button outline" href="microeconomic-final-solutions.pdf">PDF для печати</a>
+    </nav>
+    <h2>Первая контрольная</h2>
+    <nav class="practice-archive" aria-label="Первая контрольная">
       <a class="button primary" href="#exam-variants">Варианты 1–4 с решениями ${icon('arrow')}</a>
       <a class="button outline" href="#exam-test">Тест без повторов ${icon('arrow')}</a>
       <a class="button outline" href="#exam-formulas">Формулы к вариантам 1–4 ${icon('formula')}</a>
       <a class="button outline" href="microeconomic-variants-1-4-solutions.pdf">PDF для печати</a>
       <a class="button outline" href="#exam-2023">Разбор контрольных 2023 года ${icon('arrow')}</a>
-    </nav>
+    </nav></div>
     <div data-practice-body></div></section>`;
 }
 
 function setupPractice(moveFocus = false) {
   const body = main.querySelector('[data-practice-body]');
   const attempt = practiceAttempt;
+  main.querySelector('[data-practice-archive]').hidden = !!attempt && !practiceShowMenu;
   body.innerHTML = !attempt || practiceShowMenu ? practiceStartMarkup() :
     attempt.finished ? practiceResultsMarkup(attempt) : practiceExerciseMarkup(attempt);
+  if (attempt?.mode === 'final' && !practiceShowMenu) {
+    body.insertAdjacentHTML('beforeend', '<a class="button outline" href="#final-exam">К финальному тесту</a>');
+  }
   if (attempt && practiceShowMenu) {
     body.insertAdjacentHTML('afterbegin', '<p><button type="button" class="button outline" data-practice-resume>Вернуться к текущей попытке</button></p>');
   }
