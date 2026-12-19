@@ -591,3 +591,15 @@ p { margin: 12px 0; }
 .final-sheets img, .final-original-graph { display: block; max-width: 100%; height: auto; margin: 16px auto; }
 .final-sheets img { border: 1px solid var(--line); }
 .final-original-graph { width: min(100%, 400px); margin-inline: 0; }
+
+.final-written { line-height: 1.55; overflow-wrap: anywhere; }
+.final-written > strong { color: var(--sage); font-size: 14px; }
+.final-plot { max-width: 540px; margin: 16px 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-small); background: var(--surface); }
+.final-plot figcaption { font-weight: 650; }
+.final-plot svg { display: block; width: 100%; max-width: 460px; margin: 8px auto; }
+.final-plot text { font: 600 13px var(--sans); }
+.final-plot p { margin: 6px 0 0; font-size: 15px; line-height: 1.55; }
+.final-more { margin: 12px 0; }
+.final-more > summary { color: var(--accent); font-weight: 650; padding: 9px 0; }
+.practice-review .final-more { border: 0; }
+@media print { .final-plot, .final-written { break-inside: avoid; } }

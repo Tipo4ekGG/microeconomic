@@ -1,7 +1,7 @@
 const finalLinks = `
   <a class="button outline" href="#final-test">Тест без повторов ${icon('arrow')}</a>
   <a class="button outline" href="#final-formulas">Формулы ${icon('formula')}</a>
-  <a class="button outline" href="microeconomic-final-solutions.pdf?v=2">PDF для печати</a>`;
+  <a class="button outline" href="microeconomic-final-solutions.pdf?v=3">PDF для печати</a>`;
 const finalParent = { title: 'Финальный тест', href: '#final-exam' };
 
 function finalQuestion(item, prefix, index) {
@@ -15,19 +15,20 @@ function finalQuestion(item, prefix, index) {
     ...(item.formulas ?? []).map(value => `<div class="formula">${value}</div>`)
   ];
   const body = `
+    <p class="exam-rule">${answer}</p>
+    ${finalWrittenMarkup(item)}
+    <details class="final-more"><summary>Подробный разбор</summary>
     ${formulasMarkup.length ? `<h4>Исходные формулы</h4><div class="formula-group">${formulasMarkup.join('')}</div>` : ''}
     ${item.steps ? `<ol class="practice-steps">${item.steps.map(step => `<li>${step}</li>`).join('')}</ol>` : ''}
-    ${item.diagram ? finalSolutionDiagram() : ''}
-    ${item.solutionChart ? practiceChart(item.solutionChart) : ''}
-    <p class="exam-rule">${answer}</p>
-    ${item.explanation ? `<p>${item.explanation}</p>` : ''}`;
+    ${item.explanation ? `<p>${item.explanation}</p>` : ''}
+    </details>`;
   const topic = topicById[item.reference];
   return `<article class="exam-question solved-exam-question" id="${id}">
     <h3 class="exam-prompt final-stem">${item.title ? '' : `<span>${number}.</span> `}${item.prompt}</h3>
     ${item.table ? practiceTable(item.table) : ''}
     ${item.diagram ? finalExamDiagram() : ''}
     ${options ? `<ol class="exam-choices" role="list">${options.map((option, i) => `<li><span>${finalExamData.letters[i]})</span><span>${option}</span></li>`).join('')}</ol>` : ''}
-    ${examSolution(id + '-solution', item.choices ? 'Ответ и пояснение' : 'Решение', body)}
+    ${examSolution(id + '-solution', item.plot ? 'Ответ и график' : item.choices ? 'Ответ и пояснение' : 'Решение', body)}
     ${topic ? `<div class="concept-links"><span>Учебник</span><a id="${id}-theory" href="#topic/${topic.id}">${escapeHTML(topic.title)} · § ${topic.section}, с. ${topic.page}</a></div>` : ''}
   </article>`;
 }
@@ -41,7 +42,7 @@ function finalExamPage(variant) {
     return `${crumbs('Финальный тест', { title: 'Тренажёр', href: '#practice' })}
       <section class="collection practice exam">
         <h1>Финальный тест</h1>
-        <p class="lead">В каждом варианте 16 тестовых вопросов, два расчётных задания, анализ графика и задача о фирме. За всю работу можно получить 30 баллов.</p>
+        <p class="lead">В каждом варианте 16 тестовых вопросов, два расчётных задания, анализ графика и задача о фирме. За всю работу можно получить 30 баллов. В решениях есть краткие обоснования для контрольной и графики с пояснениями.</p>
         <div class="practice-modes">${finalExamData.variants.map(v => `
           <article class="practice-mode">
             <h2>Вариант ${v.number}</h2>
@@ -92,7 +93,7 @@ function finalTestPage() {
   return `${crumbs('Тест без повторов', finalParent)}
     <section class="collection practice exam">
       <h1>Тест без повторов</h1>
-      <p class="lead">${finalExamData.tests.length} вопрос из двух вариантов финального теста. В тренировке вопросы перемешиваются, а порядок ответов остаётся как на листе.</p>
+      <p class="lead">${finalExamData.tests.length} вопрос из двух вариантов финального теста. Под каждым вопросом есть краткое обоснование для контрольной. В тренировке вопросы перемешиваются, а порядок ответов остаётся как на листе.</p>
       <nav class="exam-shortcuts" aria-label="Тренировка">
         ${finalStart('tests', 'Пройти тест')}
         <a class="button outline" href="#final-exam">К вариантам</a>

@@ -116,14 +116,7 @@ const finalExamData = (() => {
         'Выручка TR = 36 × 14 = 504. Издержки TC = 8 × 14 + 14² = 308. Прибыль π = 504 − 308 = 196.',
         'На графике P пересекает MC при q = 14. Средние издержки ATC = 8 + q = 22. Площадь выделенного прямоугольника равна (36 − 22) × 14 = 196.'
       ],
-      solutionChart: {
-        ...homeworkChart('Прибыль конкурентной фирмы', 'Выпуск q', 'Цена и издержки', [20, 48],
-          homeworkLine('MC = 8 + 2q', [[0, 8], [20, 48]]),
-          homeworkLine('ATC = 8 + q', [[0, 8], [20, 28]]),
-          homeworkLine('P = MR = 36', [[0, 36], [20, 36]]),
-          { ...homeworkLine('При q = 14', [[14, 36], [14, 22]]), mark: true, pointsOnly: true }),
-        areas: [{ name: 'Прибыль 196', points: [[0, 22], [14, 22], [14, 36], [0, 36]] }]
-      }, reference: competition
+      drawGraph: true, reference: competition
     },
     {
       prompt: '(2 балла) Общие издержки при объеме производства Q = 30 единиц составили TC = 150 единиц. Чему равны предельные издержки 31-ой единицы продукции, если в результате производства TC составили 156 единиц.',
@@ -293,6 +286,7 @@ const finalExamData = (() => {
     number: v + 1,
     questions: [...items, graph, v ? firm(15, 6000) : firm(12, 5000)].map((item, i) => ({
       ...item, ...(item.table ? { table: { ...item.table, hideCaption: true } } : {}), id: 'final-' + (v + 1) + '-' + (i + 1), number: i + 1,
+      written: finalWritten[v][i], plot: finalPlotIds[v][i + 1],
       points: i < 16 ? 1 : i < 18 ? 2 : 5
     }))
   }));
@@ -303,23 +297,4 @@ const finalExamData = (() => {
 
 function finalExamDiagram() {
   return '<img class="final-original-graph" src="final-sheets/graph.webp" width="242" height="175" alt="Кривые MC, AVC, ATC и линии цен P₁, P₂. На оси выпуска слева направо q₃, q₁, q₄, q₂.">';
-}
-
-function finalSolutionDiagram() {
-  return `<figure class="homework-chart final-graph">
-    <figcaption>Издержки и две рыночные цены</figcaption>
-    <svg viewBox="0 0 352 218" role="img" aria-label="P₁ выше минимума ATC, P₂ между минимумами AVC и ATC. Растущая MC пересекает AVC, P₂, ATC и P₁ последовательно при q₃, q₁, q₄ и q₂.">
-      <path class="axis" d="M33 9V188H340M29 15L33 9L37 15M334 184L340 188L334 192"/>
-      <path class="grid-line" stroke-dasharray="3 2" d="M166 147V188M196 117V188M222 93V188M249 50V188"/>
-      <path fill="none" stroke="currentColor" stroke-dasharray="6 4" d="M33 50H287M33 117H287"/>
-      <path class="green-line" d="M75 21C88 68 159 93 222 93Q269 93 279 44"/>
-      <path class="blue-line" d="M33 50C44 119 110 147 166 147C231 147 276 125 282 79"/>
-      <path class="curve" d="M33 50C45 172 117 196 166 147L196 117Q209 105 222 93Q240 75 249 50L257 23"/>
-      <g text-anchor="middle">
-        <text x="16" y="16">P</text><text x="16" y="54">P₁</text><text x="16" y="121">P₂</text>
-        <text x="166" y="205">q₃</text><text x="196" y="205">q₁</text><text x="222" y="205">q₄</text><text x="249" y="205">q₂</text><text x="337" y="205">q</text>
-      </g>
-      <text x="292" y="54">P₁ = MR</text><text x="292" y="121">P₂ = MR</text>
-      <text x="84" y="27">ATC</text><text x="248" y="17">MC</text><text x="286" y="85">AVC</text>
-    </svg></figure>`;
 }

@@ -201,10 +201,11 @@ function practiceExplanation(item, entry) {
       return `<div><dt>${label}</dt><dd>${practiceAnswerText(expected)}${wrong ? `<small>Твой ответ · ${practiceAnswerText(entry.answer[index])}</small>` : ''}</dd></div>`;
     }).join('')}</dl>`;
   return `
+    ${item.written ? answers + finalWrittenMarkup(item) + '<details class="final-more"><summary>Подробный разбор</summary>' : ''}
     ${formulasMarkup.length ? `<div class="practice-formulas"><h3>Исходные формулы</h3><div class="formula-group">${formulasMarkup.join('')}</div></div>` : ''}
-    ${answers}
+    ${item.written ? '' : answers}
     ${item.steps ? `<ol class="practice-steps">${item.steps.map(step => `<li>${step}</li>`).join('')}</ol>` : `<p>${item.explanation}</p>`}
-    ${item.diagram ? finalSolutionDiagram() : ''}
+    ${item.written ? '</details>' : ''}
     ${item.solutionChart ? practiceChart(item.solutionChart) : ''}
     ${item.reference ? practiceReference(item.reference) : ''}`;
 }
@@ -293,7 +294,7 @@ function practiceExerciseMarkup(attempt) {
         <form data-practice-answer aria-labelledby="practice-question">
           ${item.choices ? `<fieldset class="practice-options"><legend class="sr">Выбери один ответ</legend>${entry.order.map(index =>
             `<label><input name="choice" value="${index}" type="radio"${draft !== null && Number(draft) === index ? ' checked' : ''}><span>${choiceText(item, index)}</span></label>`).join('')}</fieldset>` :
-            `${item.solutionChart ? '<p class="note">Построй график на бумаге и сравни его с графиком в разборе.</p>' : ''}
+            `${item.solutionChart || item.drawGraph ? '<p class="note">Построй график на бумаге и сравни его с графиком в разборе.</p>' : ''}
               <div class="practice-fields">${item.fields.map(([label, , choices], index) => `<label>${label}${choices ?
                 `<select name="value-${index}" aria-label="${label}"><option value="">Выбрать</option>${choices.map((choice, i) => `<option value="${escapeHTML(choice)}"${draft?.[index] === choice ? ' selected' : ''}>${attempt.mode === 'final' && item.options && index === 0 ? finalExamData.letters[i] + ') ' + item.options[i] : choice}</option>`).join('')}</select>` :
                 `<input type="text" name="value-${index}" value="${escapeHTML(draft?.[index] ?? '')}" maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="practice-number-help">`}</label>`).join('')}</div>
@@ -349,7 +350,7 @@ function practicePage() {
       <a class="button primary" href="#final-exam">Варианты 1–2 с решениями ${icon('arrow')}</a>
       <a class="button outline" href="#final-test">Тест без повторов ${icon('arrow')}</a>
       <a class="button outline" href="#final-formulas">Формулы к финальному тесту ${icon('formula')}</a>
-      <a class="button outline" href="microeconomic-final-solutions.pdf?v=2">PDF для печати</a>
+      <a class="button outline" href="microeconomic-final-solutions.pdf?v=3">PDF для печати</a>
     </nav>
     <h2>Первая контрольная</h2>
     <nav class="practice-archive" aria-label="Первая контрольная">
